@@ -3,7 +3,6 @@
 
 function haptic(t){ try{ window.Telegram?.WebApp?.HapticFeedback?.impactOccurred(t||'light'); }catch(e){} }
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
-function normalize(x,y){ var d=Math.hypot(x,y); return d<0.0001?{x:0,y:0}:{x:x/d,y:y/d}; }
 function roundRect(c,x,y,w,h,r){
   if(r>w/2) r=w/2; if(r>h/2) r=h/2;
   c.beginPath();
@@ -15,11 +14,12 @@ function roundRect(c,x,y,w,h,r){
   c.closePath();
 }
 
-var P_COLORS = { red:'#ff3b5c', blue:'#00b4ff', green:'#22c55e', orange:'#f97316' };
-var P_NAMES = { red:'Красный', blue:'Голубой', green:'Зелёный', orange:'Оранжевый' };
-var P_EMOJI = { red:'🔴', blue:'🔵', green:'🟢', orange:'🟠' };
-var SOLID_COLORS = { 1:'#facc15', 2:'#2563eb', 3:'#dc2626', 4:'#7c3aed', 5:'#f97316', 6:'#16a34a', 7:'#991b1b' };
-var STRIPE_COLORS = { 9:'#facc15', 10:'#2563eb', 11:'#dc2626', 12:'#7c3aed', 13:'#f97316', 14:'#16a34a', 15:'#991b1b' };
+var P_COLORS = { red:'#ff3b5c', blue:'#00b4ff', green:'#22c55e', yellow:'#eab308' };
+var P_NAMES  = { red:'Красный', blue:'Голубой', green:'Зелёный', yellow:'Жёлтый' };
+var P_SHORT  = { red:'КР', blue:'ГОЛ', green:'ЗЕЛ', yellow:'ЖЁЛ' };
+var P_EMOJI  = { red:'🔴', blue:'🔵', green:'🟢', yellow:'🟡' };
+var BALL_SOLID = { 1:'#facc15', 2:'#2563eb', 3:'#dc2626', 4:'#7c3aed', 5:'#f97316', 6:'#16a34a', 7:'#991b1b' };
+var BALL_STRIPE = { 9:'#facc15', 10:'#2563eb', 11:'#dc2626', 12:'#7c3aed', 13:'#f97316', 14:'#16a34a', 15:'#991b1b' };
 
 function startBilliard(api){
   var container = (api && api.domContainer) || document.getElementById('game-arena');
@@ -31,38 +31,38 @@ function startBilliard(api){
     var st = document.createElement('style');
     st.id = 'billiard-styles';
     st.textContent = ''
-      + '.billiard-wrap{position:absolute;inset:0;touch-action:none;overflow:hidden;background:#0f172a}'
-      + '.billiard-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}'
-      + '.billiard-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.55);backdrop-filter:blur(10px);padding:20px;z-index:20;touch-action:none}'
-      + '.billiard-card{background:#fff;border-radius:24px;padding:26px 20px;max-width:380px;width:100%;text-align:center;border-bottom:6px solid #cbd5e1;box-shadow:0 20px 50px rgba(14,165,233,.25),inset 0 2px 0 #fff;font-family:"Segoe UI",system-ui,-apple-system,sans-serif}'
-      + '.billiard-card h2{font-size:24px;font-weight:900;color:#0f172a;margin-bottom:6px}'
-      + '.billiard-card p{font-size:13px;color:#64748b;margin-bottom:18px;line-height:1.4}'
-      + '.billiard-btn{width:100%;border:none;border-radius:16px;padding:16px 20px;font-size:15px;font-weight:800;color:#fff;cursor:pointer;font-family:inherit;letter-spacing:.3px;margin-bottom:12px;text-shadow:0 1px 2px rgba(0,0,0,.15);transition:transform .07s ease,border-bottom-width .07s ease;display:block}'
-      + '.billiard-btn:active{transform:translateY(4px);border-bottom-width:1px!important}'
-      + '.billiard-btn small{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:4px;text-shadow:none}'
-      + '.billiard-btn.blue{background:linear-gradient(180deg,#38bdf8,#0ea5e9);border-bottom:5px solid #0369a1;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 8px 16px rgba(14,165,233,.3)}'
-      + '.billiard-btn.red{background:linear-gradient(180deg,#fb7185,#f43f5e);border-bottom:5px solid #9f1239;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 8px 16px rgba(244,63,94,.3)}'
-      + '.billiard-btn.gold{background:linear-gradient(180deg,#fcd34d,#f59e0b);border-bottom:5px solid #b45309;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 8px 16px rgba(245,158,11,.35);color:#451a03;text-shadow:0 1px 0 rgba(255,255,255,.3)}'
-      + '.billiard-btn.gray{background:linear-gradient(180deg,#e2e8f0,#cbd5e1);border-bottom:5px solid #94a3b8;box-shadow:inset 0 2px 0 #fff,0 4px 10px rgba(100,116,139,.2);color:#334155;text-shadow:none}'
-      + '.billiard-btn:last-child{margin-bottom:0}';
+      + '.bl-wrap{position:absolute;inset:0;touch-action:none;overflow:hidden;background:#0f172a;font-family:"Segoe UI",system-ui,-apple-system,sans-serif}'
+      + '.bl-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}'
+      + '.bl-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.6);backdrop-filter:blur(10px);padding:20px;z-index:20;touch-action:none}'
+      + '.bl-card{background:#fff;border-radius:24px;padding:26px 20px;max-width:380px;width:100%;text-align:center;border-bottom:6px solid #cbd5e1;box-shadow:0 20px 50px rgba(14,165,233,.25),inset 0 2px 0 #fff}'
+      + '.bl-card h2{font-size:24px;font-weight:900;color:#0f172a;margin-bottom:6px}'
+      + '.bl-card p{font-size:13px;color:#64748b;margin-bottom:18px;line-height:1.4}'
+      + '.bl-btn{width:100%;border:none;border-radius:16px;padding:16px 20px;font-size:15px;font-weight:800;color:#fff;cursor:pointer;font-family:inherit;letter-spacing:.3px;margin-bottom:12px;text-shadow:0 1px 2px rgba(0,0,0,.15);transition:transform .07s ease,border-bottom-width .07s ease;display:block}'
+      + '.bl-btn:active{transform:translateY(4px);border-bottom-width:1px!important}'
+      + '.bl-btn small{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:4px;text-shadow:none}'
+      + '.bl-btn.blue{background:linear-gradient(180deg,#38bdf8,#0ea5e9);border-bottom:5px solid #0369a1;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 8px 16px rgba(14,165,233,.3)}'
+      + '.bl-btn.red{background:linear-gradient(180deg,#fb7185,#f43f5e);border-bottom:5px solid #9f1239;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 8px 16px rgba(244,63,94,.3)}'
+      + '.bl-btn.gold{background:linear-gradient(180deg,#fcd34d,#f59e0b);border-bottom:5px solid #b45309;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 8px 16px rgba(245,158,11,.35);color:#451a03;text-shadow:0 1px 0 rgba(255,255,255,.3)}'
+      + '.bl-btn.gray{background:linear-gradient(180deg,#e2e8f0,#cbd5e1);border-bottom:5px solid #94a3b8;box-shadow:inset 0 2px 0 #fff,0 4px 10px rgba(100,116,139,.2);color:#334155;text-shadow:none}'
+      + '.bl-btn:last-child{margin-bottom:0}';
     document.head.appendChild(st);
   }
 
   /* ============ DOM ============ */
   var wrap = document.createElement('div');
-  wrap.className = 'billiard-wrap';
+  wrap.className = 'bl-wrap';
   var canvas = document.createElement('canvas');
-  canvas.className = 'billiard-canvas';
+  canvas.className = 'bl-canvas';
   wrap.appendChild(canvas);
   container.appendChild(wrap);
   var ctx = canvas.getContext('2d');
 
   var modeOverlay = document.createElement('div');
-  modeOverlay.className = 'billiard-overlay';
+  modeOverlay.className = 'bl-overlay';
   wrap.appendChild(modeOverlay);
 
   var resultOverlay = document.createElement('div');
-  resultOverlay.className = 'billiard-overlay';
+  resultOverlay.className = 'bl-overlay';
   resultOverlay.style.display = 'none';
   wrap.appendChild(resultOverlay);
 
@@ -102,17 +102,17 @@ function startBilliard(api){
   var aimCur = null;
   var aimDir = null;
   var aimPower = 0;
+  var pointerActive = false;
 
   var botPhase = 'idle';
   var botStart = 0;
   var botPlan = null;
-  var botTimer = null;
 
   var notification = null;
   var rafId = null;
   var lastTime = 0;
 
-  /* ============ RESIZE ============ */
+  /* ============ RESIZE / LAYOUT ============ */
   function resize(){
     var r = wrap.getBoundingClientRect();
     var w = Math.floor(r.width || window.innerWidth || 320);
@@ -130,36 +130,37 @@ function startBilliard(api){
 
   function computeLayout(){
     isPortrait = W < H * 1.05;
-    trayH = gameMode === 'ffa' ? 78 : 70;
-    var topPad = 42;
-    var availW = W - 12;
-    var availH = H - topPad - trayH - 24;
+    trayH = (gameMode === 'ffa') ? 74 : 66;
+    var topPad = 34;
+    var availW = W - 8;
+    var availH = H - topPad - trayH - 12;
     if(availW < 60) availW = W - 4;
     if(availH < 60) availH = Math.max(60, H - trayH - 4);
 
-    var tw, th;
+    var tw, th, aspect;
+    if(isPortrait) aspect = 1.55; else aspect = 0.65;
     if(isPortrait){
-      th = Math.min(availH, availW * 1.6);
-      tw = th / 1.6;
+      th = Math.min(availH, availW * aspect);
+      tw = th / aspect;
     } else {
-      tw = Math.min(availW, availH * 1.6);
-      th = tw / 1.6;
+      tw = Math.min(availW, availH / aspect);
+      th = tw * aspect;
     }
     table.x = (W - tw) / 2;
     table.y = topPad + (availH - th) / 2;
     table.w = tw;
     table.h = th;
 
-    var rail = Math.max(6, Math.min(tw,th) * 0.055);
+    var rail = Math.max(6, Math.min(tw,th) * 0.06);
     felt.x = table.x + rail;
     felt.y = table.y + rail;
     felt.w = table.w - rail*2;
     felt.h = table.h - rail*2;
 
-    ballR = Math.max(5, Math.min(felt.w, felt.h) * 0.026);
-    pocketR = ballR * 2.15;
-    captureR = ballR * 1.55;
-    maxPull = Math.min(felt.w, felt.h) * 0.4;
+    ballR = Math.max(5, Math.min(felt.w, felt.h) * 0.028);
+    pocketR = ballR * 2.1;
+    captureR = ballR * 1.5;
+    maxPull = Math.min(felt.w, felt.h) * 0.42;
 
     pockets = [];
     if(isPortrait){
@@ -177,18 +178,14 @@ function startBilliard(api){
       pockets.push({x:felt.x+felt.w, y:felt.y+felt.h});
       pockets.push({x:felt.x+felt.w/2, y:felt.y});
       pockets.push({x:felt.x+felt.w/2, y:felt.y+felt.h});
-      startCuePos = { x:felt.x+felt.w*0.18, y:felt.y+felt.h/2 };
+      startCuePos = { x:felt.x+felt.w*0.2, y:felt.y+felt.h/2 };
     }
 
-    trayY = H - trayH - 6;
+    trayY = H - trayH - 4;
   }
 
-  /* ============ BALL ============ */
-  function makeBall(num, x, y, type, color, owner){
-    return {
-      num:num, x:x, y:y, vx:0, vy:0, r:ballR,
-      alive:true, type:type, color:color, owner:owner||null
-    };
+  function makeBall(num, x, y, type, color){
+    return { num:num, x:x, y:y, vx:0, vy:0, r:ballR, alive:true, type:type, color:color };
   }
 
   /* ============ MODE SELECTOR ============ */
@@ -197,28 +194,18 @@ function startBilliard(api){
     modeOverlay.style.display = 'flex';
     modeOverlay.innerHTML = '';
     var card = document.createElement('div');
-    card.className = 'billiard-card';
-    var h = document.createElement('h2');
-    h.textContent = '🎱 Бильярд';
-    card.appendChild(h);
-    var p = document.createElement('p');
-    p.textContent = 'Выбери формат партии';
-    card.appendChild(p);
-
+    card.className = 'bl-card';
+    card.innerHTML = '<h2>🎱 Бильярд</h2><p>Выбери формат партии</p>';
     function addBtn(mode, cls, title, sub){
       var b = document.createElement('button');
-      b.className = 'billiard-btn ' + cls;
+      b.className = 'bl-btn ' + cls;
       b.innerHTML = title + '<small>' + sub + '</small>';
-      b.addEventListener('click', function(){
-        haptic('medium');
-        startMatch(mode);
-      });
+      b.addEventListener('click', function(){ haptic('medium'); startMatch(mode); });
       card.appendChild(b);
     }
     addBtn('bot','blue','1 НА 1 ПРОТИВ БОТА','Сразись с умным ИИ');
     addBtn('pvp','red','1 НА 1 (ДВА ИГРОКА)','Красный против Синего');
     addBtn('ffa','gold','КАЖДЫЙ САМ ЗА СЕБЯ','4 игрока · кто больше забьёт');
-
     modeOverlay.appendChild(card);
   }
 
@@ -233,13 +220,14 @@ function startBilliard(api){
     pickRandomTurn();
     isMoving = false;
     aiming = false;
+    pointerActive = false;
     gameOver = false;
     shotShooter = null;
     pottedThisShot = [];
     notification = null;
     botPhase = 'idle';
     botPlan = null;
-    if(botTimer){ clearTimeout(botTimer); botTimer = null; }
+    aimDir = null; aimPower = 0; aimStart = null; aimCur = null;
     pushScore(0, 0);
     updateTurnUI();
     maybeStartBot();
@@ -249,127 +237,96 @@ function startBilliard(api){
   function initPlayers(){
     players = [];
     if(gameMode === 'bot'){
-      players.push({ id:'red', name:P_NAMES.red, color:P_COLORS.red, emoji:P_EMOJI.red, isBot:false, group:'solid', score:0, potted:[] });
-      players.push({ id:'blue', name:P_NAMES.blue, color:P_COLORS.blue, emoji:P_EMOJI.blue, isBot:true, group:'stripe', score:0, potted:[] });
+      players.push({ id:'red', name:P_NAMES.red, short:P_SHORT.red, color:P_COLORS.red, emoji:P_EMOJI.red, isBot:false, group:'solid', score:0, potted:[] });
+      players.push({ id:'blue', name:P_NAMES.blue, short:P_SHORT.blue, color:P_COLORS.blue, emoji:P_EMOJI.blue, isBot:true, group:'stripe', score:0, potted:[] });
     } else if(gameMode === 'pvp'){
-      players.push({ id:'red', name:P_NAMES.red, color:P_COLORS.red, emoji:P_EMOJI.red, isBot:false, group:'solid', score:0, potted:[] });
-      players.push({ id:'blue', name:P_NAMES.blue, color:P_COLORS.blue, emoji:P_EMOJI.blue, isBot:false, group:'stripe', score:0, potted:[] });
+      players.push({ id:'red', name:P_NAMES.red, short:P_SHORT.red, color:P_COLORS.red, emoji:P_EMOJI.red, isBot:false, group:'solid', score:0, potted:[] });
+      players.push({ id:'blue', name:P_NAMES.blue, short:P_SHORT.blue, color:P_COLORS.blue, emoji:P_EMOJI.blue, isBot:false, group:'stripe', score:0, potted:[] });
     } else {
-      players.push({ id:'red', name:P_NAMES.red, color:P_COLORS.red, emoji:P_EMOJI.red, isBot:false, score:0, potted:[] });
-      players.push({ id:'blue', name:P_NAMES.blue, color:P_COLORS.blue, emoji:P_EMOJI.blue, isBot:true, score:0, potted:[] });
-      players.push({ id:'green', name:P_NAMES.green, color:P_COLORS.green, emoji:P_EMOJI.green, isBot:true, score:0, potted:[] });
-      players.push({ id:'orange', name:P_NAMES.orange, color:P_COLORS.orange, emoji:P_EMOJI.orange, isBot:true, score:0, potted:[] });
+      players.push({ id:'red', name:P_NAMES.red, short:P_SHORT.red, color:P_COLORS.red, emoji:P_EMOJI.red, isBot:false, score:0, potted:[] });
+      players.push({ id:'blue', name:P_NAMES.blue, short:P_SHORT.blue, color:P_COLORS.blue, emoji:P_EMOJI.blue, isBot:false, score:0, potted:[] });
+      players.push({ id:'green', name:P_NAMES.green, short:P_SHORT.green, color:P_COLORS.green, emoji:P_EMOJI.green, isBot:false, score:0, potted:[] });
+      players.push({ id:'yellow', name:P_NAMES.yellow, short:P_SHORT.yellow, color:P_COLORS.yellow, emoji:P_EMOJI.yellow, isBot:false, score:0, potted:[] });
     }
   }
 
   function initBalls(){
     balls = [];
-    cueBall = makeBall(0, startCuePos.x, startCuePos.y, 'cue', '#ffffff', null);
+    cueBall = makeBall(0, startCuePos.x, startCuePos.y, 'cue', '#ffffff');
     balls.push(cueBall);
-    var layout, spacing = ballR * 2.08;
-    if(gameMode === 'ffa'){
-      var ffaLayout = [[1],[2,3],[4,5,6],[7,8,9],[10,11,12]];
-      var cx, apexY, rowStep, by, bx;
-      if(isPortrait){
-        cx = felt.x + felt.w * 0.5;
-        apexY = felt.y + felt.h * 0.5;
-        rowStep = felt.h * 0.055;
-      } else {
-        apexY = felt.y + felt.h * 0.5;
-        cx = felt.x + felt.w * 0.65;
-        rowStep = felt.w * 0.05;
-      }
-      for(var r = 0; r < ffaLayout.length; r++){
-        var nums = ffaLayout[r];
-        for(var i = 0; i < nums.length; i++){
-          var n = nums[i];
-          var owner;
-          if(n <= 3) owner = 'red';
-          else if(n <= 6) owner = 'blue';
-          else if(n <= 9) owner = 'green';
-          else owner = 'orange';
-          var off = (i - (nums.length - 1) / 2) * spacing;
-          if(isPortrait){
-            bx = cx + off;
-            by = apexY - r * rowStep;
-          } else {
-            bx = cx + r * rowStep;
-            by = apexY + off;
-          }
-          balls.push(makeBall(n, bx, by, 'player', P_COLORS[owner], owner));
-        }
-      }
+    // Классическая пирамида 15 шаров с 8 в центре
+    var layout = [[1],[9,2],[10,8,3],[11,4,12,5],[6,13,7,14,15]];
+    var spacing = ballR * 2.08;
+    var cx, apexY, rowStepX, rowStepY;
+    if(isPortrait){
+      cx = felt.x + felt.w * 0.5;
+      apexY = felt.y + felt.h * 0.5;
+      rowStepY = felt.h * 0.052;
+      rowStepX = 0;
     } else {
-      var standardLayout = [[1],[2,3],[4,8,5],[6,9,10,7],[11,12,13,14,15]];
-      var cx2, apexY2, rowStep2;
-      if(isPortrait){
-        cx2 = felt.x + felt.w * 0.5;
-        apexY2 = felt.y + felt.h * 0.52;
-        rowStep2 = felt.h * 0.055;
-      } else {
-        apexY2 = felt.y + felt.h * 0.5;
-        cx2 = felt.x + felt.w * 0.65;
-        rowStep2 = felt.w * 0.05;
-      }
-      for(var r2 = 0; r2 < standardLayout.length; r2++){
-        var nums2 = standardLayout[r2];
-        for(var i2 = 0; i2 < nums2.length; i2++){
-          var n2 = nums2[i2];
-          var type, color, owner2;
-          if(n2 === 8){ type = 'eight'; color = '#111111'; owner2 = null; }
-          else if(n2 <= 7){ type = 'solid'; color = SOLID_COLORS[n2]; owner2 = 'red'; }
-          else { type = 'stripe'; color = STRIPE_COLORS[n2]; owner2 = 'blue'; }
-          var off2 = (i2 - (nums2.length - 1) / 2) * spacing;
-          var bx2, by2;
-          if(isPortrait){
-            bx2 = cx2 + off2;
-            by2 = apexY2 - r2 * rowStep2;
-          } else {
-            bx2 = cx2 + r2 * rowStep2;
-            by2 = apexY2 + off2;
-          }
-          balls.push(makeBall(n2, bx2, by2, type, color, owner2));
+      cx = felt.x + felt.w * 0.62;
+      apexY = felt.y + felt.h * 0.5;
+      rowStepX = felt.w * 0.052;
+      rowStepY = 0;
+    }
+    for(var r = 0; r < layout.length; r++){
+      var nums = layout[r];
+      for(var i = 0; i < nums.length; i++){
+        var n = nums[i];
+        var type, color;
+        if(n === 8){ type = 'eight'; color = '#111111'; }
+        else if(n <= 7){ type = 'solid'; color = BALL_SOLID[n]; }
+        else { type = 'stripe'; color = BALL_STRIPE[n]; }
+        var off = (i - (nums.length - 1) / 2) * spacing;
+        var bx, by;
+        if(isPortrait){
+          bx = cx + off;
+          by = apexY - r * rowStepY;
+        } else {
+          bx = cx + r * rowStepX;
+          by = apexY + off;
         }
+        balls.push(makeBall(n, bx, by, type, color));
       }
     }
   }
 
   function pickRandomTurn(){
-    var arr = players.filter(function(p){ return !p.isBot; });
-    if(arr.length === 0) arr = players;
-    var chosen = arr[Math.floor(Math.random() * arr.length)];
-    turn = chosen.id;
+    turn = Math.random() < 0.5 ? 'red' : 'blue';
   }
 
   function currentPlayer(){
-    for(var i=0;i<players.length;i++) if(players[i].id===turn) return players[i];
+    for(var i = 0; i < players.length; i++) if(players[i].id === turn) return players[i];
     return players[0];
   }
 
   function updateTurnUI(){
     var p = currentPlayer();
-    var suffix = (p.isBot ? 'Бот (' + p.name + ')' : p.name);
-    pushTurn('Ход ' + (p.isBot ? 'бота (' + p.name + ')' : p.name), p.color);
+    if(!p) return;
+    var label = p.isBot ? ('Ход бота (' + p.name + ')') : ('Ход ' + p.name);
+    pushTurn(label, p.color);
+    // Сброс залипшего прицела при смене хода
+    aiming = false; pointerActive = false;
+    aimDir = null; aimPower = 0; aimStart = null; aimCur = null;
   }
 
   function maybeStartBot(){
     var p = currentPlayer();
-    if(p && p.isBot && !isMoving && !gameOver){
+    if(p && p.isBot && !gameOver){
       botPhase = 'thinking';
       botStart = performance.now();
     }
   }
 
-  /* ============ NOTIFICATION ============ */
   function notify(text, color){
-    notification = { text:text, color:color, start:performance.now(), duration:2200 };
+    notification = { text:text, color:color, start:performance.now(), duration:2300 };
   }
 
-  /* ============ SHOOT ============ */
+  /* ============ PHYSICS ============ */
   function shoot(dir, power){
     if(isMoving || gameOver) return;
     if(!cueBall || !cueBall.alive) return;
-    var speed = 550 + power * 1250;
+    var speed = 600 + power * 1300;
     cueBall.vx = dir.x * speed;
     cueBall.vy = dir.y * speed;
     isMoving = true;
@@ -378,30 +335,33 @@ function startBilliard(api){
     haptic('medium');
   }
 
-  /* ============ PHYSICS ============ */
   function stepPhysics(dt){
     var MAX_SPEED = 2400;
-    var FRICTION = 1.25;
-    for(var i=0;i<balls.length;i++){
+    var FRICTION = 1.35;
+    var MIN_VEL = 1.0;    // <-- более агрессивное обнуление
+    var WALL_BOUNCE = 0.83;
+    var BALL_BOUNCE = 0.94;
+
+    for(var i = 0; i < balls.length; i++){
       var b = balls[i];
       if(!b.alive) continue;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
     }
-    for(var i2=0;i2<balls.length;i2++){
+    for(var i2 = 0; i2 < balls.length; i2++){
       var b2 = balls[i2];
       if(!b2.alive) continue;
       var L = felt.x + b2.r, R = felt.x + felt.w - b2.r;
       var T = felt.y + b2.r, B = felt.y + felt.h - b2.r;
-      if(b2.x < L){ b2.x = L; b2.vx = -b2.vx * 0.83; }
-      else if(b2.x > R){ b2.x = R; b2.vx = -b2.vx * 0.83; }
-      if(b2.y < T){ b2.y = T; b2.vy = -b2.vy * 0.83; }
-      else if(b2.y > B){ b2.y = B; b2.vy = -b2.vy * 0.83; }
+      if(b2.x < L){ b2.x = L; b2.vx = -b2.vx * WALL_BOUNCE; }
+      else if(b2.x > R){ b2.x = R; b2.vx = -b2.vx * WALL_BOUNCE; }
+      if(b2.y < T){ b2.y = T; b2.vy = -b2.vy * WALL_BOUNCE; }
+      else if(b2.y > B){ b2.y = B; b2.vy = -b2.vy * WALL_BOUNCE; }
     }
-    for(var i3=0;i3<balls.length;i3++){
+    for(var i3 = 0; i3 < balls.length; i3++){
       var a = balls[i3];
       if(!a.alive) continue;
-      for(var j=i3+1;j<balls.length;j++){
+      for(var j = i3+1; j < balls.length; j++){
         var b3 = balls[j];
         if(!b3.alive) continue;
         var dx = b3.x - a.x, dy = b3.y - a.y;
@@ -410,33 +370,37 @@ function startBilliard(api){
         if(d2 < minD*minD && d2 > 0.0001){
           var d = Math.sqrt(d2);
           var nx = dx/d, ny = dy/d;
-          var overlap = minD - d;
-          a.x -= nx*overlap*0.5; a.y -= ny*overlap*0.5;
-          b3.x += nx*overlap*0.5; b3.y += ny*overlap*0.5;
+          var ov = minD - d;
+          a.x -= nx*ov*0.5; a.y -= ny*ov*0.5;
+          b3.x += nx*ov*0.5; b3.y += ny*ov*0.5;
           var rvx = b3.vx - a.vx, rvy = b3.vy - a.vy;
           var vn = rvx*nx + rvy*ny;
           if(vn < 0){
-            var j2 = -(1 + 0.94) * vn / 2;
-            a.vx -= j2*nx; a.vy -= j2*ny;
-            b3.vx += j2*nx; b3.vy += j2*ny;
-            if(Math.abs(vn) > 250) haptic('light');
+            var imp = -(1 + BALL_BOUNCE) * vn / 2;
+            a.vx -= imp*nx; a.vy -= imp*ny;
+            b3.vx += imp*nx; b3.vy += imp*ny;
+            if(Math.abs(vn) > 220) haptic('light');
           }
         }
       }
     }
     var decay = Math.exp(-FRICTION * dt);
-    for(var i4=0;i4<balls.length;i4++){
+    for(var i4 = 0; i4 < balls.length; i4++){
       var b4 = balls[i4];
       if(!b4.alive) continue;
-      b4.vx *= decay; b4.vy *= decay;
+      b4.vx *= decay;
+      b4.vy *= decay;
       var sp = Math.hypot(b4.vx, b4.vy);
-      if(sp > MAX_SPEED){ var k = MAX_SPEED/sp; b4.vx *= k; b4.vy *= k; }
-      if(sp < 8){ b4.vx = 0; b4.vy = 0; }
+      if(sp > MAX_SPEED){
+        var k = MAX_SPEED / sp;
+        b4.vx *= k; b4.vy *= k;
+      }
+      if(sp < MIN_VEL){ b4.vx = 0; b4.vy = 0; }
     }
-    for(var i5=0;i5<balls.length;i5++){
+    for(var i5 = 0; i5 < balls.length; i5++){
       var b5 = balls[i5];
       if(!b5.alive) continue;
-      for(var pi=0;pi<pockets.length;pi++){
+      for(var pi = 0; pi < pockets.length; pi++){
         var pk = pockets[pi];
         var pdx = b5.x - pk.x, pdy = b5.y - pk.y;
         if(pdx*pdx + pdy*pdy < captureR*captureR){
@@ -448,7 +412,7 @@ function startBilliard(api){
   }
 
   function anyBallMoving(){
-    for(var i=0;i<balls.length;i++){
+    for(var i = 0; i < balls.length; i++){
       var b = balls[i];
       if(b.alive && (b.vx !== 0 || b.vy !== 0)) return true;
     }
@@ -461,31 +425,27 @@ function startBilliard(api){
     b.alive = false;
     b.vx = 0; b.vy = 0;
     haptic('light');
-    if(b.type === 'cue'){
-      pottedThisShot.push({ num:0, isCue:true, ball:b });
-      return;
-    }
-    pottedThisShot.push({ num:b.num, ball:b, owner:b.owner, type:b.type });
+    pottedThisShot.push({ num: b.num, ball: b, type: b.type });
   }
 
   function findCueSpot(){
     var base = startCuePos;
     var cands = [base];
-    for(var ring=1;ring<8;ring++){
-      for(var a=0;a<8;a++){
+    for(var ring = 1; ring < 8; ring++){
+      for(var a = 0; a < 8; a++){
         var ang = a*Math.PI/4;
-        cands.push({x:base.x+Math.cos(ang)*ring*ballR*2.4, y:base.y+Math.sin(ang)*ring*ballR*2.4});
+        cands.push({ x:base.x + Math.cos(ang)*ring*ballR*2.4, y:base.y + Math.sin(ang)*ring*ballR*2.4 });
       }
     }
-    for(var i=0;i<cands.length;i++){
+    for(var i = 0; i < cands.length; i++){
       var p = cands[i];
-      if(p.x < felt.x+ballR || p.x > felt.x+felt.w-ballR) continue;
-      if(p.y < felt.y+ballR || p.y > felt.y+felt.h-ballR) continue;
+      if(p.x < felt.x + ballR || p.x > felt.x + felt.w - ballR) continue;
+      if(p.y < felt.y + ballR || p.y > felt.y + felt.h - ballR) continue;
       var ok = true;
-      for(var j=0;j<balls.length;j++){
+      for(var j = 0; j < balls.length; j++){
         var b = balls[j];
         if(!b.alive || b === cueBall) continue;
-        var dx = b.x-p.x, dy = b.y-p.y;
+        var dx = b.x - p.x, dy = b.y - p.y;
         if(dx*dx + dy*dy < (ballR*2.1)*(ballR*2.1)){ ok = false; break; }
       }
       if(ok) return p;
@@ -502,74 +462,53 @@ function startBilliard(api){
     cueBall.alive = true;
   }
 
-  /* ============ SHOT RESOLUTION ============ */
-  function ballsLeftFor(player){
-    if(!player.group) return 0;
-    var count = 0;
-    for(var i=0;i<balls.length;i++){
-      var b = balls[i];
-      if(!b.alive) continue;
-      if(b.type === 'eight') continue;
-      if(b.type === player.group) count++;
-    }
-    return count;
-  }
-
-  function eightAlive(){
-    for(var i=0;i<balls.length;i++) if(balls[i].alive && balls[i].type === 'eight') return true;
-    return false;
-  }
-
+  /* ============ RESOLVE SHOT ============ */
   function resolveShot(){
-    if(!shotShooter){ isMoving = false; return; }
+    // Сначала гасим движение и сбрасываем прицел — БЕЗ исключений
+    isMoving = false;
+    aiming = false;
+    pointerActive = false;
+    aimDir = null; aimPower = 0; aimStart = null; aimCur = null;
+
+    if(!shotShooter){ pottedThisShot = []; return; }
     var shooter = shotShooter;
-    var shooterPlayer = players.filter(function(p){ return p.id === shooter; })[0];
-    if(!shooterPlayer){ isMoving = false; return; }
+    var shooterPlayer = null;
+    for(var pi = 0; pi < players.length; pi++) if(players[pi].id === shooter){ shooterPlayer = players[pi]; break; }
+    if(!shooterPlayer){ pottedThisShot = []; shotShooter = null; return; }
+
     var anyPotted = false;
     var cuePotted = false;
     var ownPotted = 0;
     var oppPotted = 0;
     var eightPotted = false;
-    var ffaPots = 0;
 
     if(gameMode === 'ffa'){
-      for(var i=0;i<pottedThisShot.length;i++){
+      for(var i = 0; i < pottedThisShot.length; i++){
         var rec = pottedThisShot[i];
-        if(rec.isCue){ cuePotted = true; continue; }
-        if(rec.owner === shooter){
-          ownPotted++;
-          shooterPlayer.score++;
-          shooterPlayer.potted.push(rec.num);
-          notify(P_EMOJI[shooter] + ' ' + P_NAMES[shooter] + ' забил №' + rec.num, shooterPlayer.color);
-        } else {
-          oppPotted++;
-          ffaPots++;
-          shooterPlayer.score++;
-          shooterPlayer.potted.push(rec.num);
-          notify(P_EMOJI[shooter] + ' ' + P_NAMES[shooter] + ' забил №' + rec.num, shooterPlayer.color);
-        }
+        if(rec.num === 0){ cuePotted = true; continue; }
+        shooterPlayer.score++;
+        shooterPlayer.potted.push(rec.num);
+        notify(P_EMOJI[shooter] + ' ' + P_NAMES[shooter] + ' забил №' + rec.num, shooterPlayer.color);
         anyPotted = true;
       }
-      if(cuePotted){
-        notify('⚠️ ' + P_NAMES[shooter] + ' уронил биток', '#f59e0b');
-      }
+      if(cuePotted) notify('⚠️ ' + P_NAMES[shooter] + ' уронил биток', '#f59e0b');
       refreshScores();
       advanceTurnFFA(anyPotted, cuePotted);
     } else {
-      for(var i2=0;i2<pottedThisShot.length;i2++){
+      for(var i2 = 0; i2 < pottedThisShot.length; i2++){
         var rec2 = pottedThisShot[i2];
-        if(rec2.isCue){ cuePotted = true; continue; }
+        if(rec2.num === 0){ cuePotted = true; anyPotted = true; continue; }
         if(rec2.type === 'eight'){ eightPotted = true; anyPotted = true; continue; }
-        if(rec2.owner === shooter){
+        var ballType = rec2.type;
+        var ballOwner = (ballType === 'solid') ? 'red' : 'blue';
+        if(ballOwner === shooter){
           ownPotted++;
-          var redP = players[0], blueP = players[1];
-          if(shooter === 'red'){ redP.potted.push(rec2.num); }
-          else { blueP.potted.push(rec2.num); }
+          shooterPlayer.potted.push(rec2.num);
           notify(P_EMOJI[shooter] + ' ' + P_NAMES[shooter] + ' забил №' + rec2.num, shooterPlayer.color);
         } else {
           oppPotted++;
-          if(shooter === 'red'){ players[1].potted.push(rec2.num); }
-          else { players[0].potted.push(rec2.num); }
+          var other = (shooter === 'red') ? 'blue' : 'red';
+          for(var oi = 0; oi < players.length; oi++) if(players[oi].id === other) players[oi].potted.push(rec2.num);
           notify('❌ ' + P_NAMES[shooter] + ' забил чужой №' + rec2.num, '#f59e0b');
         }
         anyPotted = true;
@@ -580,12 +519,11 @@ function startBilliard(api){
       if(eightPotted){
         var cleared = ballsLeftFor(shooterPlayer) === 0;
         var winner;
-        if(cleared && !cuePotted && oppPotted === 0){
-          winner = shooter;
-        } else {
-          winner = (shooter === 'red') ? 'blue' : 'red';
-        }
+        if(cleared && !cuePotted && oppPotted === 0) winner = shooter;
+        else winner = (shooter === 'red') ? 'blue' : 'red';
         finishGame1v1(winner);
+        pottedThisShot = [];
+        shotShooter = null;
         return;
       }
 
@@ -598,54 +536,54 @@ function startBilliard(api){
       } else {
         turn = (shooter === 'red') ? 'blue' : 'red';
       }
-      if(clearedGroupsEmpty() && !eightPotted){
-        // both groups not empty; keep playing
-      }
       updateTurnUI();
       refreshScores();
       maybeStartBot();
     }
     pottedThisShot = [];
     shotShooter = null;
-    isMoving = false;
   }
 
   function advanceTurnFFA(anyPotted, cuePotted){
     var idx = 0;
-    for(var i=0;i<players.length;i++) if(players[i].id === turn) idx = i;
+    for(var i = 0; i < players.length; i++) if(players[i].id === turn) idx = i;
     if(cuePotted) resetCueBall();
     if(!anyPotted || cuePotted){
       idx = (idx + 1) % players.length;
       turn = players[idx].id;
     }
-    updateTurnUI();
-    var totalPotted = 0;
-    for(var k=0;k<balls.length;k++) if(!balls[k].alive && balls[k].type !== 'cue') totalPotted++;
-    var totalColored = 12;
-    if(totalPotted >= totalColored){
+    var remaining = 0;
+    for(var k = 0; k < balls.length; k++) if(balls[k].alive && balls[k].type !== 'cue') remaining++;
+    if(remaining === 0){
       var best = players[0];
-      for(var p=1;p<players.length;p++) if(players[p].score > best.score) best = players[p];
+      for(var p = 1; p < players.length; p++) if(players[p].score > best.score) best = players[p];
       finishGameFFA(best);
       return;
     }
+    updateTurnUI();
     maybeStartBot();
   }
 
-  function clearedGroupsEmpty(){
-    var rLeft = ballsLeftFor(players[0]);
-    var bLeft = ballsLeftFor(players[1]);
-    return rLeft === 0 || bLeft === 0;
+  function ballsLeftFor(player){
+    if(!player.group) return 0;
+    var count = 0;
+    for(var i = 0; i < balls.length; i++){
+      var b = balls[i];
+      if(!b.alive) continue;
+      if(b.type === 'eight' || b.type === 'cue') continue;
+      if(b.type === player.group) count++;
+    }
+    return count;
   }
 
   function refreshScores(){
     if(gameMode === 'ffa'){
       pushScore(players[0].score, players[1].score);
     } else {
-      var rP = players[0], bP = players[1];
       var r = 0, b = 0;
-      for(var i=0;i<balls.length;i++){
+      for(var i = 0; i < balls.length; i++){
         var ball = balls[i];
-        if(ball.alive || ball.type === 'cue' || ball.type === 'eight') continue;
+        if(ball.alive) continue;
         if(ball.type === 'solid') r++;
         else if(ball.type === 'stripe') b++;
       }
@@ -656,8 +594,7 @@ function startBilliard(api){
   function finishGame1v1(winner){
     gameOver = true;
     isMoving = false;
-    var wname = P_NAMES[winner];
-    showResult('Победа ' + wname + '!', '8-Ball завершён');
+    showResult('Победа ' + P_NAMES[winner] + '!', '8-Ball завершён');
     haptic('heavy');
   }
 
@@ -668,36 +605,22 @@ function startBilliard(api){
     haptic('heavy');
   }
 
-  /* ============ RESULT OVERLAY ============ */
+  /* ============ RESULT ============ */
   function showResult(title, sub){
     resultOverlay.style.display = 'flex';
     resultOverlay.innerHTML = '';
     var card = document.createElement('div');
-    card.className = 'billiard-card';
-    var h = document.createElement('h2');
-    h.textContent = title;
-    card.appendChild(h);
-    var p = document.createElement('p');
-    p.textContent = sub || '';
-    card.appendChild(p);
+    card.className = 'bl-card';
+    card.innerHTML = '<h2>' + title + '</h2><p>' + (sub || '') + '</p>';
     var b1 = document.createElement('button');
-    b1.className = 'billiard-btn blue';
+    b1.className = 'bl-btn blue';
     b1.textContent = 'ИГРАТЬ СНОВА';
-    b1.addEventListener('click', function(){
-      haptic('medium');
-      resultOverlay.style.display = 'none';
-      startMatch(gameMode);
-    });
+    b1.addEventListener('click', function(){ haptic('medium'); resultOverlay.style.display = 'none'; startMatch(gameMode); });
     card.appendChild(b1);
     var b2 = document.createElement('button');
-    b2.className = 'billiard-btn gray';
+    b2.className = 'bl-btn gray';
     b2.textContent = 'СМЕНИТЬ РЕЖИМ';
-    b2.addEventListener('click', function(){
-      haptic('medium');
-      resultOverlay.style.display = 'none';
-      gameOver = true;
-      showModeSelector();
-    });
+    b2.addEventListener('click', function(){ haptic('medium'); resultOverlay.style.display = 'none'; gameOver = true; showModeSelector(); });
     card.appendChild(b2);
     resultOverlay.appendChild(card);
   }
@@ -708,7 +631,7 @@ function startBilliard(api){
     var me = currentPlayer();
     if(!me) return null;
     var targets = [];
-    for(var i=0;i<balls.length;i++){
+    for(var i = 0; i < balls.length; i++){
       var b = balls[i];
       if(!b.alive || b === cueBall) continue;
       if(b.type === 'eight'){
@@ -717,22 +640,22 @@ function startBilliard(api){
         continue;
       }
       if(gameMode === 'ffa'){
-        if(b.owner === me.id) targets.push(b);
-      } else {
-        if(b.type === me.group) targets.push(b);
+        targets.push(b);
+      } else if(b.type === me.group){
+        targets.push(b);
       }
     }
     if(targets.length === 0){
-      for(var j=0;j<balls.length;j++){
+      for(var j = 0; j < balls.length; j++){
         if(balls[j].alive && balls[j] !== cueBall) targets.push(balls[j]);
       }
     }
     if(targets.length === 0) return null;
 
     var best = null;
-    for(var ti=0;ti<targets.length;ti++){
+    for(var ti = 0; ti < targets.length; ti++){
       var t = targets[ti];
-      for(var pi=0;pi<pockets.length;pi++){
+      for(var pi = 0; pi < pockets.length; pi++){
         var pk = pockets[pi];
         var tpdx = pk.x - t.x, tpdy = pk.y - t.y;
         var tpd = Math.hypot(tpdx, tpdy);
@@ -747,9 +670,7 @@ function startBilliard(api){
         var align = cnx*tnx + cny*tny;
         if(align < 0.3) continue;
         var score = align*100 - cd*0.08 - tpd*0.06 + Math.random()*3;
-        if(!best || score > best.score){
-          best = { score:score, dir:{x:cnx,y:cny}, dist:cd };
-        }
+        if(!best || score > best.score) best = { score:score, dir:{x:cnx, y:cny}, dist:cd };
       }
     }
     if(!best){
@@ -758,7 +679,7 @@ function startBilliard(api){
       var d = Math.hypot(dx, dy) || 1;
       best = { dir:{x:dx/d, y:dy/d}, dist:d };
     }
-    var power = clamp(0.42 + best.dist / (Math.min(felt.w,felt.h) * 0.9), 0.3, 1);
+    var power = clamp(0.42 + best.dist / (Math.min(felt.w, felt.h) * 0.9), 0.3, 1);
     return { dir: best.dir, power: power };
   }
 
@@ -766,15 +687,16 @@ function startBilliard(api){
     if(gameMode !== 'bot' && gameMode !== 'ffa') return;
     var p = currentPlayer();
     if(!p || !p.isBot || isMoving || gameOver) return;
+    if(botPhase === 'idle'){
+      botPhase = 'thinking';
+      botStart = now;
+      return;
+    }
     if(botPhase === 'thinking'){
       if(now - botStart > 600){
         botPlan = planBotShot();
-        if(botPlan){
-          botPhase = 'pulling';
-          botStart = now;
-        } else {
-          botPhase = 'idle';
-        }
+        if(botPlan){ botPhase = 'pulling'; botStart = now; }
+        else botPhase = 'idle';
       }
     } else if(botPhase === 'pulling'){
       var prog = clamp((now - botStart) / 550, 0, 1);
@@ -782,29 +704,27 @@ function startBilliard(api){
       aimPower = botPlan.power * prog;
       if(prog >= 1){
         var dir = botPlan.dir, power = botPlan.power;
-        botPhase = 'idle';
-        botPlan = null;
-        aimDir = null;
-        aimPower = 0;
+        botPhase = 'idle'; botPlan = null;
+        aimDir = null; aimPower = 0;
         shoot(dir, power);
       }
     }
   }
 
-  /* ============ AIM CAST ============ */
+  /* ============ AIM ============ */
   function castAim(origin, dir){
     var best = null;
-    for(var i=0;i<balls.length;i++){
+    for(var i = 0; i < balls.length; i++){
       var b = balls[i];
       if(!b.alive || b === cueBall) continue;
       var ox = b.x - origin.x, oy = b.y - origin.y;
-      var t_ca = ox*dir.x + oy*dir.y;
-      if(t_ca < 0) continue;
-      var d2 = ox*ox + oy*oy - t_ca*t_ca;
-      var sum_r = cueBall.r + b.r;
-      if(d2 > sum_r*sum_r) continue;
-      var thc = Math.sqrt(sum_r*sum_r - d2);
-      var t = t_ca - thc;
+      var tca = ox*dir.x + oy*dir.y;
+      if(tca < 0) continue;
+      var d2 = ox*ox + oy*oy - tca*tca;
+      var sr = cueBall.r + b.r;
+      if(d2 > sr*sr) continue;
+      var thc = Math.sqrt(sr*sr - d2);
+      var t = tca - thc;
       if(t < 0) continue;
       if(!best || t < best.t) best = { t:t, ball:b };
     }
@@ -813,24 +733,21 @@ function startBilliard(api){
     if(dir.x < -0.0001) wallT = Math.min(wallT, (felt.x + cueBall.r - origin.x) / dir.x);
     if(dir.y > 0.0001) wallT = Math.min(wallT, (felt.y + felt.h - cueBall.r - origin.y) / dir.y);
     if(dir.y < -0.0001) wallT = Math.min(wallT, (felt.y + cueBall.r - origin.y) / dir.y);
-    if(best && best.t < wallT){
-      return { ghost:{x:origin.x + dir.x*best.t, y:origin.y + dir.y*best.t}, ball:best.ball };
-    }
+    if(best && best.t < wallT) return { ghost:{x:origin.x + dir.x*best.t, y:origin.y + dir.y*best.t}, ball:best.ball };
     if(wallT === Infinity) wallT = 0;
     return { ghost:{x:origin.x + dir.x*wallT, y:origin.y + dir.y*wallT}, wall:true };
   }
 
-  /* ============ RENDER ============ */
+  /* ============ DRAW ============ */
   function drawTable(){
-    var rail = Math.max(6, Math.min(table.w, table.h) * 0.055);
-    var woodG = ctx.createLinearGradient(table.x, table.y, table.x, table.y+table.h);
+    var rail = Math.max(6, Math.min(table.w, table.h) * 0.06);
+    var woodG = ctx.createLinearGradient(table.x, table.y, table.x, table.y + table.h);
     woodG.addColorStop(0, '#6f4324');
     woodG.addColorStop(0.5, '#4a2b14');
     woodG.addColorStop(1, '#2e190a');
     ctx.fillStyle = woodG;
     roundRect(ctx, table.x, table.y, table.w, table.h, rail*0.9);
     ctx.fill();
-
     ctx.save();
     ctx.strokeStyle = 'rgba(255,220,180,.15)';
     ctx.lineWidth = 2;
@@ -839,8 +756,8 @@ function startBilliard(api){
     ctx.restore();
 
     var feltG = ctx.createRadialGradient(
-      felt.x + felt.w*0.5, felt.y + felt.h*0.45, Math.min(felt.w,felt.h)*0.1,
-      felt.x + felt.w*0.5, felt.y + felt.h*0.5, Math.max(felt.w,felt.h)*0.7
+      felt.x + felt.w*0.5, felt.y + felt.h*0.45, Math.min(felt.w, felt.h)*0.1,
+      felt.x + felt.w*0.5, felt.y + felt.h*0.5, Math.max(felt.w, felt.h)*0.7
     );
     feltG.addColorStop(0, '#157347');
     feltG.addColorStop(1, '#0b3d24');
@@ -853,10 +770,9 @@ function startBilliard(api){
     ctx.strokeRect(felt.x+2, felt.y+2, felt.w-4, felt.h-4);
     ctx.restore();
 
-    // diamond markers
     ctx.fillStyle = '#f1f5f9';
     var dR = Math.max(2, rail * 0.12);
-    for(var i=1;i<=3;i++){
+    for(var i = 1; i <= 3; i++){
       if(isPortrait){
         var y = felt.y + felt.h * i/4;
         ctx.beginPath(); ctx.arc(table.x + rail/2, y, dR, 0, Math.PI*2); ctx.fill();
@@ -867,7 +783,7 @@ function startBilliard(api){
         ctx.beginPath(); ctx.arc(x, table.y + table.h - rail/2, dR, 0, Math.PI*2); ctx.fill();
       }
     }
-    for(var j=1;j<=2;j++){
+    for(var j = 1; j <= 2; j++){
       if(isPortrait){
         var x2 = felt.x + felt.w * j/3;
         ctx.beginPath(); ctx.arc(x2, table.y + rail/2, dR, 0, Math.PI*2); ctx.fill();
@@ -879,8 +795,7 @@ function startBilliard(api){
       }
     }
 
-    // pockets
-    for(var pk=0;pk<pockets.length;pk++){
+    for(var pk = 0; pk < pockets.length; pk++){
       var p = pockets[pk];
       var pg = ctx.createRadialGradient(p.x, p.y, pocketR*0.1, p.x, p.y, pocketR);
       pg.addColorStop(0, '#000');
@@ -897,13 +812,12 @@ function startBilliard(api){
       ctx.stroke();
     }
 
-    // border glow
-    var p2 = currentPlayer();
-    if(p2 && !gameOver){
+    var cp = currentPlayer();
+    if(cp && !gameOver){
       ctx.save();
-      ctx.shadowColor = p2.color;
-      ctx.shadowBlur = 22;
-      ctx.strokeStyle = p2.color;
+      ctx.shadowColor = cp.color;
+      ctx.shadowBlur = 24;
+      ctx.strokeStyle = cp.color;
       ctx.lineWidth = 3.5;
       roundRect(ctx, table.x-3, table.y-3, table.w+6, table.h+6, rail*0.9+3);
       ctx.stroke();
@@ -927,40 +841,30 @@ function startBilliard(api){
       cg.addColorStop(0.8, '#f1f5f9');
       cg.addColorStop(1, '#cbd5e1');
       ctx.fillStyle = cg;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI*2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle = 'rgba(148,163,184,.7)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      ctx.lineWidth = 1; ctx.stroke();
       ctx.beginPath();
       ctx.arc(x - r*0.35, y - r*0.4, r*0.2, 0, Math.PI*2);
       ctx.fillStyle = 'rgba(255,255,255,.85)';
       ctx.fill();
       return;
     }
-
     if(b.type === 'stripe'){
       var sg = ctx.createRadialGradient(x - r*0.35, y - r*0.4, r*0.1, x, y, r*1.05);
       sg.addColorStop(0, '#ffffff');
       sg.addColorStop(0.7, '#f8fafc');
       sg.addColorStop(1, '#cbd5e1');
       ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI*2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI*2);
-      ctx.clip();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.clip();
       ctx.fillStyle = b.color;
       ctx.fillRect(x - r, y - r*0.55, r*2, r*1.1);
       ctx.restore();
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI*2);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2);
       ctx.strokeStyle = 'rgba(0,0,0,.35)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.stroke();
     } else {
       var g2 = ctx.createRadialGradient(x - r*0.35, y - r*0.4, r*0.1, x, y, r*1.05);
       g2.addColorStop(0, '#ffffff');
@@ -968,48 +872,22 @@ function startBilliard(api){
       g2.addColorStop(0.75, b.color);
       g2.addColorStop(1, '#000000');
       ctx.fillStyle = g2;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI*2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI*2);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2);
       ctx.strokeStyle = 'rgba(0,0,0,.4)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.stroke();
     }
-
-    if(b.type === 'eight'){
-      ctx.beginPath();
-      ctx.arc(x, y, r*0.44, 0, Math.PI*2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.fillStyle = '#111';
-      ctx.font = 'bold ' + Math.max(6, Math.floor(r*0.65)) + 'px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('8', x, y + 0.5);
-    } else if(b.type === 'solid' || b.type === 'stripe'){
-      ctx.beginPath();
-      ctx.arc(x, y, r*0.44, 0, Math.PI*2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.fillStyle = '#111';
-      ctx.font = 'bold ' + Math.max(6, Math.floor(r*0.65)) + 'px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(b.num), x, y + 0.5);
-    } else if(b.type === 'player'){
-      ctx.beginPath();
-      ctx.arc(x, y, r*0.44, 0, Math.PI*2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.fillStyle = '#111';
-      ctx.font = 'bold ' + Math.max(6, Math.floor(r*0.6)) + 'px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(b.num), x, y + 0.5);
-    }
-
+    // number circle
+    ctx.beginPath();
+    ctx.arc(x, y, r*0.44, 0, Math.PI*2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.font = 'bold ' + Math.max(6, Math.floor(r*0.65)) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(b.num), x, y + 0.5);
+    // gloss
     ctx.beginPath();
     ctx.ellipse(x - r*0.32, y - r*0.42, r*0.28, r*0.18, -0.5, 0, Math.PI*2);
     ctx.fillStyle = 'rgba(255,255,255,.55)';
@@ -1049,13 +927,11 @@ function startBilliard(api){
   function drawAim(){
     if(!cueBall || !cueBall.alive || isMoving || gameOver) return;
     var d = aimDir, p = aimPower;
-    if((!d || p < 0.02) && !(botPhase === 'pulling' && botPlan)){
-      return;
-    }
-    if(!d) return;
+    if(!d && botPhase === 'pulling' && botPlan){ d = botPlan.dir; }
+    if(!d || p < 0.02) return;
     var result = castAim(cueBall, d);
-    var p2 = currentPlayer();
-    var color = p2 ? p2.color : '#ffffff';
+    var cp = currentPlayer();
+    var color = cp ? cp.color : '#ffffff';
 
     ctx.save();
     ctx.setLineDash([8, 6]);
@@ -1092,115 +968,127 @@ function startBilliard(api){
         ctx.restore();
       }
     }
-
     drawCueStick(cueBall, d, p, color);
   }
 
+  function findBallByNumber(num){
+    for(var i = 0; i < balls.length; i++) if(balls[i].num === num) return balls[i];
+    return null;
+  }
+
   function drawMiniBall(x, y, r, ball){
-    if(ball.type === 'stripe'){
+    if(!ball) return;
+    if(ball.type === 'stripe' || (ball.num > 8 && ball.num < 16)){
       ctx.fillStyle = '#f8fafc';
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI*2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI*2);
-      ctx.clip();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.clip();
       ctx.fillStyle = ball.color;
       ctx.fillRect(x - r, y - r*0.55, r*2, r*1.1);
       ctx.restore();
     } else {
       ctx.fillStyle = ball.color;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI*2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
     }
     ctx.beginPath();
     ctx.arc(x, y, r*0.5, 0, Math.PI*2);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
     ctx.fillStyle = '#111';
-    ctx.font = 'bold ' + Math.max(5, Math.floor(r*0.8)) + 'px sans-serif';
+    ctx.font = 'bold ' + Math.max(4, Math.floor(r*0.9)) + 'px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(ball.num), x, y + 0.5);
+    ctx.fillText(String(ball.num), x, y + 0.4);
   }
 
   function drawPlayerPanels(){
     var n = players.length;
     if(n === 0) return;
-    var gap = 4;
-    var padding = 8;
+    var isFFA = gameMode === 'ffa';
+    var gap = isFFA ? 3 : 6;
+    var padding = 5;
     var totalW = W - padding*2;
     var pw = (totalW - gap*(n-1)) / n;
     var ph = trayH - gap*2;
     var y0 = trayY + gap;
 
-    for(var i=0;i<n;i++){
+    for(var i = 0; i < n; i++){
       var pl = players[i];
-      var x0 = padding + i*(pw+gap);
+      var x0 = padding + i*(pw + gap);
       var isActive = (pl.id === turn && !gameOver);
-      var activeGlow = isActive ? 16 : 0;
 
+      // shadow под плиткой
       ctx.save();
-      if(activeGlow > 0){
-        ctx.shadowColor = pl.color;
-        ctx.shadowBlur = activeGlow;
-      }
-      var bg = ctx.createLinearGradient(x0, y0, x0, y0+ph);
-      bg.addColorStop(0, isActive ? '#ffffff' : '#f8fafc');
-      bg.addColorStop(1, isActive ? '#f1f5f9' : '#e2e8f0');
-      ctx.fillStyle = bg;
-      roundRect(ctx, x0, y0, pw, ph, 12);
+      ctx.fillStyle = 'rgba(0,0,0,.25)';
+      roundRect(ctx, x0, y0 + 3, pw, ph, 11);
       ctx.fill();
-      ctx.strokeStyle = pl.color;
-      ctx.lineWidth = isActive ? 2.5 : 1.5;
-      roundRect(ctx, x0, y0, pw, ph, 12);
-      ctx.stroke();
       ctx.restore();
 
-      var labelY = y0 + ph * 0.24;
+      // основная плитка
+      ctx.save();
+      if(isActive){ ctx.shadowColor = pl.color; ctx.shadowBlur = 14; }
+      var bg = ctx.createLinearGradient(x0, y0, x0, y0 + ph);
+      bg.addColorStop(0, isActive ? '#ffffff' : '#f8fafc');
+      bg.addColorStop(1, isActive ? '#dbeafe' : '#e2e8f0');
+      ctx.fillStyle = bg;
+      roundRect(ctx, x0, y0, pw, ph, 11);
+      ctx.fill();
+      ctx.restore();
+
+      // цветная верхняя плашка-акцент
       ctx.fillStyle = pl.color;
-      ctx.font = 'bold ' + Math.floor(Math.min(12, ph*0.2)) + 'px sans-serif';
+      roundRect(ctx, x0, y0, pw, 8, 11);
+      ctx.fill();
+      ctx.fillRect(x0, y0 + 4, pw, 4);
+
+      // внутренняя рамка
+      ctx.strokeStyle = pl.color + '99';
+      ctx.lineWidth = isActive ? 2 : 1;
+      roundRect(ctx, x0 + 0.5, y0 + 0.5, pw - 1, ph - 1, 11);
+      ctx.stroke();
+
+      var contentY = y0 + 14;
+      // имя
+      var nameSize = isFFA ? Math.max(9, Math.floor(Math.min(11, pw*0.13))) : Math.max(10, Math.floor(Math.min(13, pw*0.14)));
+      ctx.font = 'bold ' + nameSize + 'px sans-serif';
+      ctx.fillStyle = pl.color;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      var labelTxt = (pl.isBot ? '🤖 ' : '') + pl.name;
-      if(pw < 90) labelTxt = pl.name;
-      ctx.fillText(labelTxt, x0 + 8, labelY);
+      var nm = isFFA ? pl.short : pl.name;
+      ctx.fillText(nm, x0 + 5, contentY + 4);
 
-      var scoreTxt = String(pl.score);
-      ctx.font = 'bold ' + Math.floor(Math.min(18, ph*0.28)) + 'px sans-serif';
+      // счёт
+      var scoreSize = isFFA ? Math.max(12, Math.floor(Math.min(16, pw*0.2))) : Math.max(14, Math.floor(Math.min(20, pw*0.22)));
+      ctx.font = 'bold ' + scoreSize + 'px sans-serif';
       ctx.fillStyle = pl.color;
       ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(scoreTxt, x0 + pw - 8, labelY);
+      ctx.fillText(String(pl.score), x0 + pw - 5, contentY + 4);
 
-      var miniR = Math.min(ph * 0.18, pw * 0.09);
-      var perRow = Math.max(1, Math.floor((pw - 12) / (miniR*2.3)));
-      var startX = x0 + 10 + miniR;
-      var startY = y0 + ph * 0.6 + miniR;
-      for(var k=0;k<pl.potted.length;k++){
-        if(k >= perRow*2) break;
-        var row = Math.floor(k / perRow);
-        var col = k % perRow;
-        var mx = startX + col * miniR*2.3;
-        var my = startY + row * miniR*2.2;
-        if(my > y0 + ph - miniR) break;
-        var foundBall = null;
-        for(var bi=0;bi<balls.length;bi++){
-          if(balls[bi].num === pl.potted[k] && balls[bi].owner === pl.id){ foundBall = balls[bi]; break; }
+      // мини-шары
+      var miniR = isFFA ? Math.max(3, Math.min(6, ph*0.1)) : Math.max(4, Math.min(9, ph*0.16));
+      var potted = pl.potted || [];
+      if(potted.length > 0){
+        var startX = x0 + 5 + miniR;
+        var startY = y0 + 28 + miniR;
+        var maxPerRow = Math.max(1, Math.floor((pw - 10) / (miniR*2.25)));
+        var maxRows = Math.max(1, Math.floor((ph - 28 - miniR*2) / (miniR*2.25)));
+        var maxShown = maxPerRow * maxRows;
+        for(var k = 0; k < potted.length && k < maxShown; k++){
+          var row = Math.floor(k / maxPerRow);
+          var col = k % maxPerRow;
+          var mx = startX + col * miniR*2.25;
+          var my = startY + row * miniR*2.25;
+          if(my + miniR > y0 + ph - 2) break;
+          drawMiniBall(mx, my, miniR, findBallByNumber(potted[k]));
         }
-        if(!foundBall){
-          for(var bi2=0;bi2<balls.length;bi2++){
-            if(balls[bi2].num === pl.potted[k]){ foundBall = balls[bi2]; break; }
-          }
-        }
-        if(foundBall){
-          var miniBall = { num:foundBall.num, type:foundBall.type, color:foundBall.color };
-          ctx.save();
-          ctx.globalAlpha = 0.9;
-          drawMiniBall(mx, my, miniR, miniBall);
-          ctx.restore();
+        // "+N" если не всё поместилось
+        if(potted.length > maxShown){
+          var moreTxt = '+' + (potted.length - maxShown);
+          ctx.fillStyle = pl.color;
+          ctx.font = 'bold ' + Math.max(7, Math.floor(miniR*1.5)) + 'px sans-serif';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(moreTxt, x0 + pw - 5, y0 + ph - 6);
         }
       }
     }
@@ -1210,24 +1098,23 @@ function startBilliard(api){
     if(gameOver) return;
     var p = currentPlayer();
     if(!p) return;
-    var text = (p.isBot ? '🤖 ХОД: ' + P_NAMES[p.id].toUpperCase() : 'ХОД: ' + P_NAMES[p.id].toUpperCase());
+    var text = (p.isBot ? '🤖 ХОД: БОТ (' + P_NAMES[p.id].toUpperCase() + ')' : 'ХОД: ' + P_NAMES[p.id].toUpperCase());
     ctx.save();
     ctx.font = 'bold 13px sans-serif';
     var tw = ctx.measureText(text).width;
-    var bw = tw + 28;
-    var bh = 28;
-    var bx = (W - bw)/2;
-    var by = table.y - bh - 6;
-    if(by < 4) by = 4;
+    var bw = tw + 26;
+    var bh = 26;
+    var bx = (W - bw) / 2;
+    var by = Math.max(4, table.y - bh - 4);
     ctx.shadowColor = p.color;
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = 'rgba(15,23,42,.9)';
-    roundRect(ctx, bx, by, bw, bh, 10);
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = 'rgba(15,23,42,.92)';
+    roundRect(ctx, bx, by, bw, bh, 9);
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.strokeStyle = p.color;
     ctx.lineWidth = 2;
-    roundRect(ctx, bx, by, bw, bh, 10);
+    roundRect(ctx, bx, by, bw, bh, 9);
     ctx.stroke();
     ctx.fillStyle = p.color;
     ctx.textAlign = 'center';
@@ -1240,34 +1127,33 @@ function startBilliard(api){
     if(!notification) return;
     var elapsed = now - notification.start;
     if(elapsed > notification.duration){ notification = null; return; }
-    var alpha = elapsed < 300 ? elapsed/300 : (elapsed > notification.duration - 400 ? (notification.duration - elapsed)/400 : 1);
-    alpha = Math.max(0, Math.min(1, alpha));
+    var alpha = elapsed < 250 ? elapsed/250 : (elapsed > notification.duration - 350 ? (notification.duration - elapsed)/350 : 1);
+    alpha = clamp(alpha, 0, 1);
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = 'bold 14px sans-serif';
+    ctx.font = 'bold 13px sans-serif';
     var tw = ctx.measureText(notification.text).width;
-    var bw = tw + 28;
-    var bh = 32;
-    var bx = (W - bw)/2;
-    var by = Math.max(8, table.y - 64);
+    var bw = Math.min(tw + 24, W - 20);
+    var bh = 28;
+    var bx = (W - bw) / 2;
+    var by = Math.max(4, table.y + table.h + 4);
     ctx.fillStyle = 'rgba(15,23,42,.92)';
-    roundRect(ctx, bx, by, bw, bh, 10);
+    roundRect(ctx, bx, by, bw, bh, 9);
     ctx.fill();
     ctx.strokeStyle = notification.color;
     ctx.lineWidth = 2;
-    roundRect(ctx, bx, by, bw, bh, 10);
+    roundRect(ctx, bx, by, bw, bh, 9);
     ctx.stroke();
     ctx.fillStyle = notification.color;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(notification.text, W/2, by + bh/2 + 0.5);
+    ctx.fillText(notification.text, W/2, by + bh/2 + 0.5, bw - 16);
     ctx.restore();
   }
 
   function draw(){
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-
     var bg = ctx.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, '#0f172a');
     bg.addColorStop(1, '#1e293b');
@@ -1275,7 +1161,7 @@ function startBilliard(api){
     ctx.fillRect(0, 0, W, H);
 
     drawTable();
-    for(var i=0;i<balls.length;i++) drawBall(balls[i]);
+    for(var i = 0; i < balls.length; i++) drawBall(balls[i]);
     if(!gameOver) drawAim();
     drawTurnBanner();
     drawPlayerPanels();
@@ -1297,15 +1183,27 @@ function startBilliard(api){
     if(dt > 0.1) dt = 0.1;
     if(dt < 0.001) dt = 0.016;
 
+    // Safety reset: если aiming залип без активного указателя
+    if(aiming && !pointerActive && botPhase !== 'pulling'){
+      // По факту aiming без pointerActive — уже некорректное состояние
+      aiming = false; aimDir = null; aimPower = 0;
+    }
+
     if(!gameOver){
       if(isMoving){
         var steps = Math.max(1, Math.ceil(dt / (1/180)));
         var subDt = dt / steps;
-        for(var s=0;s<steps;s++) stepPhysics(subDt);
-        if(!anyBallMoving()){
-          for(var i=0;i<balls.length;i++){ balls[i].vx = 0; balls[i].vy = 0; }
-          resolveShot();
+        for(var s = 0; s < steps; s++) stepPhysics(subDt);
+        // дополнительная страховка: если скорости мизерные — обнуляем
+        var significant = false;
+        for(var i = 0; i < balls.length; i++){
+          var b = balls[i];
+          if(b.alive && (Math.abs(b.vx) > 0.5 || Math.abs(b.vy) > 0.5)){ significant = true; break; }
         }
+        if(!significant){
+          for(var i2 = 0; i2 < balls.length; i2++){ balls[i2].vx = 0; balls[i2].vy = 0; }
+        }
+        if(!anyBallMoving()){ resolveShot(); }
       } else {
         updateBot(now);
       }
@@ -1318,15 +1216,14 @@ function startBilliard(api){
     var r = canvas.getBoundingClientRect();
     return { x:e.clientX - r.left, y:e.clientY - r.top };
   }
-
   function canHumanAim(){
     if(gameOver || isMoving || aiming) return false;
     var p = currentPlayer();
     if(!p || p.isBot) return false;
     return true;
   }
-
   function onDown(e){
+    pointerActive = true;
     if(!canHumanAim()) return;
     if(!cueBall || !cueBall.alive) return;
     aiming = true;
@@ -1337,7 +1234,6 @@ function startBilliard(api){
     try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     e.preventDefault();
   }
-
   function onMove(e){
     if(!aiming) return;
     aimCur = pt(e);
@@ -1349,17 +1245,12 @@ function startBilliard(api){
     aimPower = Math.min(d / maxPull, 1);
     e.preventDefault();
   }
-
   function onUp(e){
+    pointerActive = false;
     if(!aiming) return;
     aiming = false;
-    if(aimDir && aimPower > 0.05){
-      shoot(aimDir, aimPower);
-    }
-    aimDir = null;
-    aimPower = 0;
-    aimStart = null;
-    aimCur = null;
+    if(aimDir && aimPower > 0.05) shoot(aimDir, aimPower);
+    aimDir = null; aimPower = 0; aimStart = null; aimCur = null;
     e.preventDefault();
   }
 
@@ -1374,10 +1265,7 @@ function startBilliard(api){
   var resizeT = null;
   function onResize(){
     if(resizeT) clearTimeout(resizeT);
-    resizeT = setTimeout(function(){
-      resize();
-      if(gameMode && !gameOver){ /* keep positions, table is static per match */ }
-    }, 120);
+    resizeT = setTimeout(function(){ resize(); }, 120);
   }
   window.addEventListener('resize', onResize);
 
@@ -1390,7 +1278,6 @@ function startBilliard(api){
   return function cleanup(){
     if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
     if(resizeT){ clearTimeout(resizeT); resizeT = null; }
-    if(botTimer){ clearTimeout(botTimer); botTimer = null; }
     window.removeEventListener('resize', onResize);
     canvas.removeEventListener('pointerdown', onDown);
     canvas.removeEventListener('pointermove', onMove);
